@@ -775,8 +775,12 @@
   <CompilerOptions>
     <Version Value="11"/>
     <PathDelim Value="\"/>
+    <Target>
+      <Filename Value="kcomm"/>
+    </Target>
     <SearchPaths>
-      <OtherUnitFiles Value="..\LCL\synapse;..\LCL\synaser"/>
+      <OtherUnitFiles Value="synapse"/>
+      <UnitOutputDirectory Value="lib\$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
     <Parsing>
       <SyntaxOptions>

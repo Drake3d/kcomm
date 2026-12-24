@@ -46,6 +46,9 @@ type
     logitems[25]: COMMENT
   *)
 
+const
+  Modes = 'SSBUSBLSBCWRTTBPSKFMAMASCATV4CLOFAXGTOHELHFSJT4JT6MFSMT6OLIPACPKTQPSSTHRTOROSDVDSTARJT9ISCAT';
+
 {$IFDEF WINDOWS}
 type
   TWinVersion = (wvUnknown, wvWin95, wvWin98, wvWin98SE, wvWinNT, wvWinME,
@@ -64,8 +67,6 @@ const
     'Windows Vista',
     'Windows 7',
     'Windows 8' );
-
-  Modes = 'SSBUSBLSBCWRTTBPSKFMAMASCATV4CLOFAXGTOHELHFSJT4JT6MFSMT6OLIPACPKTQPSSTHRTOROSDVDSTARJT9ISCAT';
 
 function GetWinVersion: TWinVersion;
 function ForceForegroundWindow(h: Handle): Boolean;
@@ -899,7 +900,7 @@ try
     10:  Result := CP1257ToUTF8(s);
     11:  Result := CP1258ToUTF8(s);
     12:  Result := ISO_8859_1ToUTF8(s);
-    13:  Result := KOI8ToUTF8(s);
+    13:  Result := KOI8RToUTF8(s);
     else
       i := 1;
       while i <= Length(s) do
@@ -930,7 +931,7 @@ begin
     10:  Result := UTF8ToCP1257(s);
     11:  Result := UTF8ToCP1258(s);
     12:  Result := UTF8ToISO_8859_1(s);
-    13:  Result := UTF8ToKOI8(s);
+    13:  Result := UTF8ToKOI8R(s);
     else
       Result := UTF8ToCP1252(s);
     end;

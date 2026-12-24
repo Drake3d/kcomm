@@ -708,6 +708,9 @@ begin
   parsedataenabled := true;
   // create the serial port object
   SerialPort := TBlockSerial.Create;
+  {$IFDEF DARWIN}
+  SerialPort.LinuxLock := false;  // macOS has no /var/lock, so locking would block every port
+  {$ENDIF}
   connected := false;
   // create the shortcuts list
   Shortcuts := TStringList.Create;
@@ -760,6 +763,9 @@ procedure TfrmMain.FormShow(Sender: TObject);
 var
   i: integer;
   strtmp,st1,st2,st3,st4: string;
+  {$IFDEF DARWIN}
+  sr: TSearchRec;
+  {$ENDIF}
 begin
   SetFonts;
   Application.ProcessMessages;
@@ -772,6 +778,15 @@ begin
     for i := 1 to Length(portlist) do
       if portlist[i]=',' then portlist[i] := #13;
   end;
+  {$ENDIF}
+  {$IFDEF DARWIN}
+  // macOS call-out devices, which open without waiting for carrier detect
+  portlist := '';
+  if FindFirst('/dev/cu.*',faAnyFile,sr) = 0 then
+    repeat
+      portlist := portlist + '/dev/' + sr.Name + LineEnding;
+    until FindNext(sr) <> 0;
+  FindClose(sr);
   {$ENDIF}
 	btnSaveMacros.Enabled := false;
   txLookup.Hint := GetValueFromConfigFile(sConfigRoot,'LookupHint1',sURLHint1);

@@ -1,0 +1,7 @@
+lib/
+kcomm
+kcomm.app/
+*.compiled
+*.o
+*.ppu
+backup/
