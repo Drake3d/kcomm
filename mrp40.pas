@@ -73,7 +73,7 @@ begin
     lasttextlen := SendMessage(wn,WM_GETTEXTLENGTH,0,0);
     SetLength(Result,lasttextlen+1);
 		if lasttextlen > 0 then
-		  SendMessage(wn,WM_GETTEXT,lasttextlen,LongInt(PChar(Result)));
+		  SendMessage(wn,WM_GETTEXT,lasttextlen,LPARAM(PChar(Result)));
   end;
 end;
 
@@ -92,7 +92,7 @@ begin
     if (l <> lasttextlen) and (l <> 0) then
     begin
       SetLength(textbuf,l+1);
-		  SendMessage(wn,WM_GETTEXT,l,LongInt(PChar(textbuf)));
+		  SendMessage(wn,WM_GETTEXT,l,LPARAM(PChar(textbuf)));
       if l < lasttextlen then
         Result := textbuf
       else
@@ -116,7 +116,7 @@ begin
     wn := GetWindow(wc,GW_HWNDNEXT);
     wn := GetWindow(wn,GW_HWNDNEXT);
     msg := ' '+#0;
-    SendMessage(wn,WM_SETTEXT,0,LongInt(PChar(msg)));
+    SendMessage(wn,WM_SETTEXT,0,LPARAM(PChar(msg)));
     lasttextlen := 1;
   end;
 end;

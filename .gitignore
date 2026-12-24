@@ -5,3 +5,4 @@ kcomm.app/
 *.o
 *.ppu
 backup/
+dist/

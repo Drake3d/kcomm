@@ -146,16 +146,16 @@ begin
   Result := CreateWindowEx(WS_EX_TOOLWINDOW, UtilWindowClass.lpszClassName,
     '', WS_POPUP, 0, 0, 0, 0, 0, 0, HInstance, nil);
   if Assigned(Method) then
-    SetWindowLong(Result, GWL_WNDPROC, Longint(MakeObjectInstance(Method)));
+    SetWindowLongPtr(Result, GWL_WNDPROC, LONG_PTR(MakeObjectInstance(Method)));
 end;
 
 procedure DeallocateHWnd(Wnd: HWND);
 var
   Instance: Pointer;
 begin
-  Instance := Pointer(GetWindowLong(Wnd, GWL_WNDPROC));
+  Instance := Pointer(GetWindowLongPtr(Wnd, GWL_WNDPROC));
   DestroyWindow(Wnd);
-  if DWord(Instance) <> DWord(@DefWindowProc) then FreeObjectInstance(Instance);
+  if Instance <> Pointer(@DefWindowProc) then FreeObjectInstance(Instance);
 end;
 
 // End of utility window code
