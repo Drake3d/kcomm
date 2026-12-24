@@ -440,6 +440,9 @@ type
     procedure ProcessIPCData;
     {$ENDIF}
     procedure SetFonts;
+    {$IFDEF DARWIN}
+    procedure MacLayout;
+    {$ENDIF}
     procedure SendSerial(s: string);
   end;
 
@@ -741,6 +744,11 @@ begin
   OpenMacrosDialog.InitialDir := datapath;
   SaveMacrosDialog.InitialDir := datapath;
   datapath := datapath+sSlash;
+  {$IFDEF DARWIN}
+  // inside an app bundle the data files are in Contents/Resources
+  if DirectoryExists(ExtractFilePath(progpath)+'Resources') then
+    progpath := ExtractFilePath(progpath)+'Resources';
+  {$ENDIF}
   progpath := progpath+sSlash;
   try
     SetConfigFileName(datapath+cfgname);
@@ -769,6 +777,9 @@ var
 begin
   SetFonts;
   Application.ProcessMessages;
+  {$IFDEF DARWIN}
+  MacLayout;
+  {$ENDIF}
   FormState(GetValueFromConfigFile(sConfigRoot,'FormState',2));
   // list serial ports
   {$IFDEF WINDOWS}
@@ -993,7 +1004,13 @@ begin
       if (smallfontsize <> 0) and (TLabel(Components[i]).Parent = GroupBox2) then
         TLabel(Components[i]).Font.Size := smallfontsize;
       if TLabel(Components[i]).Parent = pnDisplay then
+      begin
         TLabel(Components[i]).Font.Size := Font.Size;
+        {$IFDEF DARWIN}
+        // the display is always amber, but the default text is white in dark mode
+        TLabel(Components[i]).Font.Color := clBlack;
+        {$ENDIF}
+      end;
     end else if (Components[i] is TButton) then
     begin
       if fontname <> '' then
@@ -1099,6 +1116,109 @@ begin
     end;
   end;
 end;
+
+{$IFDEF DARWIN}
+procedure TfrmMain.MacLayout;
+// The form was laid out for Windows. Mac group boxes inset their contents, and
+// Mac buttons and combo boxes are wider, so make room for them (once only).
+const
+  done: boolean = false;
+  modegap = 20;     // extra width for the mode list
+  wider = 31;       // extra width for the left hand column
+var
+  i, dy: integer;
+
+  procedure Fit(box: TGroupBox);
+  // grow a group box until all its controls are inside its client area
+  var
+    j, w, h: integer;
+  begin
+    w := 0;
+    h := 0;
+    for j := 0 to box.ControlCount - 1 do
+      with box.Controls[j] do
+      begin
+        if Left + Width > w then w := Left + Width;
+        if Top + Height > h then h := Top + Height;
+      end;
+    if w + 4 > box.ClientWidth then
+      box.Width := box.Width + w + 4 - box.ClientWidth;
+    if h + 4 > box.ClientHeight then
+      box.Height := box.Height + h + 4 - box.ClientHeight;
+  end;
+
+  procedure MoveRight(box: TGroupBox; from, by: integer);
+  var
+    j: integer;
+  begin
+    for j := 0 to box.ControlCount - 1 do
+      if box.Controls[j].Left >= from then
+        box.Controls[j].Left := box.Controls[j].Left + by;
+  end;
+
+begin
+  if done then Exit;
+  done := true;
+  // logging
+  MoveRight(GroupBox2,245,modegap);
+  cbMode.Width := 82;
+  edGrid.Width := edGrid.Width + modegap;
+  btnLogStart.Width := 78;
+  btnLogEnd.Width := 78;
+  btnLogNew.Left := btnLogStart.Left + 86;
+  btnLogSave.Left := btnLogNew.Left;
+  sgLog.Width := sgLog.Width + wider;
+  // receiving and transmitting
+  MoveRight(GroupBox3,473,wider);
+  RxPanel.Width := RxPanel.Width + wider;
+  MoveRight(GroupBox4,473,wider);
+  TypeAhead.Width := TypeAhead.Width + wider;
+  for i := 1 to 16 do
+    with FindComponent(Format('btnMacro%.2d',[i])) as TButton do
+    begin
+      Left := 6 + ((i - 1) mod 8) * 70;
+      Width := 68;
+    end;
+  // size the boxes, then place them in two columns
+  Fit(GroupBox2);
+  Fit(GroupBox3);
+  Fit(GroupBox4);
+  Fit(GroupBox5);
+  Fit(GroupBox6);
+  Fit(GroupBox7);
+  GroupBox3.Width := GroupBox2.Width;
+  GroupBox4.Width := GroupBox2.Width;
+  GroupBox6.Width := GroupBox5.Width;
+  GroupBox7.Width := GroupBox5.Width;
+  GroupBox1.Width := GroupBox2.Width + 8 + GroupBox5.Width;
+  btnSettings.Width := 78;
+  btnSettings.Left := GroupBox1.ClientWidth - btnSettings.Width - 6;
+  btnConnect.Width := 92;
+  btnConnect.Left := btnSettings.Left - btnConnect.Width - 8;
+  Fit(GroupBox1);
+  GroupBox2.Top := GroupBox1.Top + GroupBox1.Height;
+  GroupBox5.Top := GroupBox2.Top;
+  GroupBox5.Left := GroupBox2.Left + GroupBox2.Width + 8;
+  GroupBox6.Top := GroupBox5.Top + GroupBox5.Height;
+  GroupBox6.Left := GroupBox5.Left;
+  dy := GroupBox6.Top + GroupBox6.Height - (GroupBox2.Top + GroupBox2.Height);
+  if dy > 0 then
+    GroupBox2.Height := GroupBox2.Height + dy;
+  GroupBox3.Top := GroupBox2.Top + GroupBox2.Height;
+  GroupBox7.Top := GroupBox3.Top;
+  lbShortcuts.Width := GroupBox7.ClientWidth - 4;
+  // other windows
+  frmEditRec.Width := frmEditRec.Width + 12;
+  frmEditRec.cbMode.Constraints.MaxWidth := 84;
+  frmEditRec.btnSendeQSL.Width := 92;
+  with frmSettings do
+  begin
+    rgDuplicates.Left := rgDuplicates.Left - 12;
+    rgDuplicates.Width := rgDuplicates.Width + 20;
+    cgAlerts.Left := cgAlerts.Left + 8;
+  end;
+end;
+{$ENDIF}
 
 procedure TfrmMain.TaskbarButtons;
 // display the task bar buttons
@@ -1947,6 +2067,9 @@ begin
     btnRollUp.Caption := '^';
     btnRollUp.Hint := 'Hide receive and transmit panels';
   end;
+  {$IFDEF DARWIN}
+  lbShortcuts.Height := GroupBox7.ClientHeight - 4;
+  {$ENDIF}
   GroupBox7.Visible := true;
   ButtonPositions;
   if sticktoright or ((Self.Left + Self.Width) >= Screen.DesktopWidth) then
@@ -1978,6 +2101,10 @@ begin
   btnUSB.Enabled := connected;
   btnCW.Enabled := connected or fldigiactive;
   btnData.Enabled := connected or fldigiactive;
+  // these stay off if no radio has been chosen yet
+  btnCWR.Enabled := false;
+  btnAM.Enabled := false;
+  btnFM.Enabled := false;
   case radio of
   k2:
       begin
